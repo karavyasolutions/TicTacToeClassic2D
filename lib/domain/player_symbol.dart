@@ -19,9 +19,9 @@ enum PlayerSymbol {
   Color get color {
     switch (this) {
       case PlayerSymbol.X:
-        return const Color(0xFFFF4081); // Vibrant Pink / Magenta
+        return const Color(0xFF00A8FF);
       case PlayerSymbol.O:
-        return const Color(0xFF00E5FF); // Vibrant Cyan
+        return const Color(0xFFFF2343);
       case PlayerSymbol.none:
         return Colors.transparent;
     }

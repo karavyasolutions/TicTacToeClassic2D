@@ -106,21 +106,40 @@ class _MarkPainter extends CustomPainter {
     final minDimension = math.min(size.width, size.height);
     if (minDimension <= 0) return;
 
-    final padding = minDimension * 0.22;
-    final strokeWidth = customStrokeWidth ?? math.max(6.0, minDimension * 0.1);
+    final padding = minDimension * 0.18;
+    final strokeWidth = customStrokeWidth ?? math.max(7.0, minDimension * 0.14);
 
-    final paint = Paint()
+    final corePaint = Paint()
       ..color = color
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-
-    final shadowPaint = Paint()
-      ..color = color.withValues(alpha: 0.4)
-      ..strokeWidth = strokeWidth + 4.0
+    final depthPaint = Paint()
+      ..color = const Color(0xFF00102E)
+      ..strokeWidth = strokeWidth + 3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final glowPaint = Paint()
+      ..color = color.withValues(alpha: 0.72)
+      ..strokeWidth = strokeWidth + 8
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
+    final highlightPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.3)
+      ..strokeWidth = math.max(2.0, strokeWidth * 0.18)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    void drawMark(Path path) {
+      canvas.drawPath(path.shift(Offset(0, strokeWidth * 0.2)), depthPaint);
+      canvas.drawPath(path, glowPaint);
+      canvas.drawPath(path, corePaint);
+      canvas.drawPath(
+        path.shift(Offset(-strokeWidth * 0.12, -strokeWidth * 0.12)),
+        highlightPaint,
+      );
+    }
 
     if (symbol == PlayerSymbol.X) {
       final left = padding;
@@ -131,25 +150,29 @@ class _MarkPainter extends CustomPainter {
       // Line 1: top-left to bottom-right (0.0 to 0.5 progress)
       final p1 = (progress * 2.0).clamp(0.0, 1.0);
       if (p1 > 0) {
-        final start = Offset(left, top);
         final end = Offset(
           left + (right - left) * p1,
           top + (bottom - top) * p1,
         );
-        canvas.drawLine(start, end, shadowPaint);
-        canvas.drawLine(start, end, paint);
+        drawMark(
+          Path()
+            ..moveTo(left, top)
+            ..lineTo(end.dx, end.dy),
+        );
       }
 
       // Line 2: top-right to bottom-left (0.5 to 1.0 progress)
       final p2 = ((progress - 0.5) * 2.0).clamp(0.0, 1.0);
       if (p2 > 0) {
-        final start = Offset(right, top);
         final end = Offset(
           right - (right - left) * p2,
           top + (bottom - top) * p2,
         );
-        canvas.drawLine(start, end, shadowPaint);
-        canvas.drawLine(start, end, paint);
+        drawMark(
+          Path()
+            ..moveTo(right, top)
+            ..lineTo(end.dx, end.dy),
+        );
       }
     } else if (symbol == PlayerSymbol.O) {
       final rect = Rect.fromLTWH(
@@ -159,9 +182,8 @@ class _MarkPainter extends CustomPainter {
         size.height - padding * 2,
       );
       final sweepAngle = 2 * math.pi * progress;
-
-      canvas.drawArc(rect, -math.pi / 2, sweepAngle, false, shadowPaint);
-      canvas.drawArc(rect, -math.pi / 2, sweepAngle, false, paint);
+      final path = Path()..addArc(rect, -math.pi / 2, sweepAngle);
+      drawMark(path);
     }
   }
 

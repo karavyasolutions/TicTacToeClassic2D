@@ -13,6 +13,7 @@ import 'theme/app_theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
   // Start the ads SDK in the background; it must not delay app start.
   unawaited(AdService.instance.init());
@@ -20,50 +21,36 @@ void main() async {
   final prefsService = await PreferencesService.getInstance();
   final soundService = SoundService(
     soundEnabled: prefsService.soundEnabled,
+    musicEnabled: prefsService.musicEnabled,
     vibrationEnabled: prefsService.vibrationEnabled,
   );
-  final themeNotifier = ThemeNotifier(prefsService);
-
   runApp(
-    TicTacToeApp(
-      preferencesService: prefsService,
-      soundService: soundService,
-      themeNotifier: themeNotifier,
-    ),
+    TicTacToeApp(preferencesService: prefsService, soundService: soundService),
   );
 }
 
 class TicTacToeApp extends StatelessWidget {
   final PreferencesService preferencesService;
   final SoundService soundService;
-  final ThemeNotifier themeNotifier;
 
   const TicTacToeApp({
     super.key,
     required this.preferencesService,
     required this.soundService,
-    required this.themeNotifier,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: themeNotifier,
-      builder: (context, _) {
-        return AppServices(
-          preferencesService: preferencesService,
-          soundService: soundService,
-          themeNotifier: themeNotifier,
-          themeKey: themeNotifier.currentThemeKey,
-          child: MaterialApp(
-            title: 'Tic Tac Toe Classic 2D',
-            debugShowCheckedModeBanner: false,
-            theme: themeNotifier.themeData,
-            initialRoute: AppRouter.splash,
-            onGenerateRoute: AppRouter.generateRoute,
-          ),
-        );
-      },
+    return AppServices(
+      preferencesService: preferencesService,
+      soundService: soundService,
+      child: MaterialApp(
+        title: 'Tic Tac Toe Classic 2D',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.themeData,
+        initialRoute: AppRouter.splash,
+        onGenerateRoute: AppRouter.generateRoute,
+      ),
     );
   }
 }

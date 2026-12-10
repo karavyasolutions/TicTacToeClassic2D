@@ -97,7 +97,14 @@ class ResultDialog extends StatelessWidget {
     }
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      backgroundColor: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(
+          color: theme.colorScheme.primary.withValues(alpha: 0.5),
+          width: 2,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(

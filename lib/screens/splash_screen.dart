@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app_router.dart';
-import '../services/app_services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/neon_background.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -53,15 +53,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final services = AppServices.maybeOf(context);
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
-
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: Center(
+    return NeonBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -70,39 +65,42 @@ class _SplashScreenState extends State<SplashScreen>
                 child: FadeTransition(
                   opacity: _fadeAnimation,
                   child: Container(
-                    width: 140,
-                    height: 140,
                     decoration: BoxDecoration(
-                      color: Colors.white,
                       shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppTheme.cosmicPrimary,
+                          AppTheme.cosmicSecondary,
+                          AppTheme.cosmicPrimary,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
+                          color: AppTheme.cosmicPrimary.withValues(alpha: 0.8),
+                          blurRadius: 24,
+                          spreadRadius: 4,
+                          offset: const Offset(0, 0),
+                        ),
+                        BoxShadow(
+                          color: AppTheme.cosmicSecondary.withValues(
+                            alpha: 0.6,
+                          ),
+                          blurRadius: 36,
+                          spreadRadius: 8,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: Center(
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Icon(
-                            Icons.grid_3x3_rounded,
-                            size: 90,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const Positioned(
-                            top: 25,
-                            left: 28,
-                            child: Text('❌', style: TextStyle(fontSize: 22)),
-                          ),
-                          const Positioned(
-                            bottom: 25,
-                            right: 28,
-                            child: Text('⭕', style: TextStyle(fontSize: 22)),
-                          ),
-                        ],
+                    padding: const EdgeInsets.all(6),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        width: 140,
+                        height: 140,
+                        fit: BoxFit.cover,
+                        semanticLabel: 'Tic Tac Toe 3D logo',
                       ),
                     ),
                   ),

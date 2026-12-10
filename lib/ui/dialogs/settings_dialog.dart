@@ -19,14 +19,12 @@ class SettingsDialog extends StatefulWidget {
 class _SettingsDialogState extends State<SettingsDialog> {
   late bool _soundEnabled;
   late bool _vibrationEnabled;
-  late String _selectedTheme;
 
   @override
   void initState() {
     super.initState();
     _soundEnabled = widget.prefsService.soundEnabled;
     _vibrationEnabled = widget.prefsService.vibrationEnabled;
-    _selectedTheme = widget.prefsService.selectedTheme;
   }
 
   @override
@@ -56,50 +54,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 setState(() => _vibrationEnabled = val);
                 await widget.prefsService.setVibrationEnabled(val);
                 widget.onSettingsChanged();
-              },
-            ),
-            const Divider(),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              child: Text(
-                'Theme',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            RadioListTile<String>(
-              title: const Text('Bubblegum (Light)'),
-              value: PreferencesService.themeBubblegum,
-              groupValue: _selectedTheme,
-              onChanged: (val) async {
-                if (val != null) {
-                  setState(() => _selectedTheme = val);
-                  await widget.prefsService.setSelectedTheme(val);
-                  widget.onSettingsChanged();
-                }
-              },
-            ),
-            RadioListTile<String>(
-              title: const Text('Cosmic (Dark)'),
-              value: PreferencesService.themeCosmic,
-              groupValue: _selectedTheme,
-              onChanged: (val) async {
-                if (val != null) {
-                  setState(() => _selectedTheme = val);
-                  await widget.prefsService.setSelectedTheme(val);
-                  widget.onSettingsChanged();
-                }
-              },
-            ),
-            RadioListTile<String>(
-              title: const Text('Jungle (Emerald)'),
-              value: PreferencesService.themeJungle,
-              groupValue: _selectedTheme,
-              onChanged: (val) async {
-                if (val != null) {
-                  setState(() => _selectedTheme = val);
-                  await widget.prefsService.setSelectedTheme(val);
-                  widget.onSettingsChanged();
-                }
               },
             ),
           ],

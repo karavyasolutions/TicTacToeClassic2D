@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../domain/player_symbol.dart';
 import '../services/app_services.dart';
-import '../theme/app_theme.dart';
+import '../widgets/branded_logo_widget.dart';
+import '../widgets/neon_background.dart';
 
 class HowToPlayScreen extends StatelessWidget {
   const HowToPlayScreen({super.key});
@@ -9,52 +11,56 @@ class HowToPlayScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = AppServices.maybeOf(context);
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
+    final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('How to Play ❓'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
-            services?.soundService.playTapSound();
-            Navigator.pop(context);
-          },
+    return NeonBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Row(
+            children: [
+              BrandedLogoWidget(size: 28),
+              SizedBox(width: 12),
+              Text('How to Play ❓'),
+            ],
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () {
+              services?.soundService.playTapSound();
+              Navigator.pop(context);
+            },
+          ),
         ),
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: SafeArea(
+        body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const _InstructionCard(
+              _InstructionCard(
                 stepNumber: 1,
                 title: 'Step 1: Take Turns!',
                 description: 'Pick your symbol (X or O). Take turns with your opponent or the computer to tap any empty cell on the grid.',
                 emojiIcon: '👆',
-                badgeColor: Color(0xFFFF4081),
-                previewGrid: _Step1GridPreview(),
+                badgeColor: theme.colorScheme.secondary,
+                previewGrid: const _Step1GridPreview(),
               ),
               const SizedBox(height: 20),
-              const _InstructionCard(
+              _InstructionCard(
                 stepNumber: 2,
                 title: 'Step 2: Connect 3 in a Row!',
                 description: 'Get 3 of your marks in a line (straight horizontally, vertically, or diagonally) to win the round!',
                 emojiIcon: '✨',
-                badgeColor: Color(0xFF00E5FF),
-                previewGrid: _Step2GridPreview(),
+                badgeColor: theme.colorScheme.primary,
+                previewGrid: const _Step2GridPreview(),
               ),
               const SizedBox(height: 20),
-              const _InstructionCard(
+              _InstructionCard(
                 stepNumber: 3,
                 title: 'Step 3: Block Your Opponent!',
                 description: 'Keep your eyes open! Block your opponent before they complete 3 in a row, and plan your strategy!',
                 emojiIcon: '🛡️',
-                badgeColor: Color(0xFFFF9800),
-                previewGrid: _Step3GridPreview(),
+                badgeColor: theme.colorScheme.secondary,
+                previewGrid: const _Step3GridPreview(),
               ),
               const SizedBox(height: 24),
             ],
@@ -197,6 +203,8 @@ class _MiniBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Container(
       width: 180,
       height: 180,
@@ -224,16 +232,18 @@ class _MiniBoard extends StatelessWidget {
 
           Color cellColor = Theme.of(context).cardTheme.color ?? Colors.white;
           if (isWinning) {
-            cellColor = const Color(0xFF00E5FF).withValues(alpha: 0.3);
+            cellColor = Theme.of(context).colorScheme.primary
+                .withValues(alpha: 0.3);
           } else if (isHighlighted) {
-            cellColor = const Color(0xFFFF9800).withValues(alpha: 0.3);
+            cellColor = Theme.of(context).colorScheme.secondary
+                .withValues(alpha: 0.3);
           }
 
           Color symbolColor = Colors.grey.shade700;
           if (cellText == 'X') {
-            symbolColor = const Color(0xFFFF4081);
+            symbolColor = PlayerSymbol.X.color;
           } else if (cellText == 'O') {
-            symbolColor = const Color(0xFF00E5FF);
+            symbolColor = PlayerSymbol.O.color;
           }
 
           return Container(
@@ -242,10 +252,10 @@ class _MiniBoard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: isWinning
-                    ? const Color(0xFF00E5FF)
+                    ? theme.colorScheme.primary
                     : isHighlighted
-                    ? const Color(0xFFFF9800)
-                    : Colors.grey.shade300,
+                    ? theme.colorScheme.secondary
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.2),
                 width: isWinning || isHighlighted ? 2 : 1,
               ),
             ),

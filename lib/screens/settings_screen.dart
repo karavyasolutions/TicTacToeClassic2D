@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_services.dart';
-import '../theme/app_theme.dart';
+import '../widgets/branded_logo_widget.dart';
+import '../widgets/neon_background.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -14,6 +15,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showResetConfirmationDialog() async {
     final services = AppServices.maybeOf(context);
     services?.soundService.playTapSound();
+    final theme = Theme.of(context);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -30,7 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
+              backgroundColor: theme.colorScheme.secondary,
               foregroundColor: Colors.white,
             ),
             child: const Text('Reset All'),
@@ -58,28 +60,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final services = AppServices.maybeOf(context);
     final prefs = services?.preferencesService;
     final sound = services?.soundService;
-    final themeNotifier = services?.themeNotifier;
 
-    final themeKey = themeNotifier?.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
+    final theme = Theme.of(context);
 
     final soundOn = prefs?.soundEnabled ?? true;
+    final musicOn = prefs?.musicEnabled ?? true;
     final vibrationOn = prefs?.vibrationEnabled ?? true;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings ⚙️'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
-            sound?.playTapSound();
-            Navigator.pop(context);
-          },
+    return NeonBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Row(
+            children: [
+              BrandedLogoWidget(size: 28),
+              SizedBox(width: 12),
+              Text('Settings ⚙️'),
+            ],
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () {
+              sound?.playTapSound();
+              Navigator.pop(context);
+            },
+          ),
         ),
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: SafeArea(
+        body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -115,14 +122,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         secondary: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withValues(alpha: 0.15),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.15,
+                            ),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             soundOn
                                 ? Icons.volume_up_rounded
                                 : Icons.volume_off_rounded,
-                            color: Colors.blue,
+                            color: theme.colorScheme.primary,
                           ),
                         ),
                         value: soundOn,
@@ -130,6 +139,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           sound?.playTapSound();
                           await prefs?.setSoundEnabled(val);
                           sound?.soundEnabled = val;
+                          setState(() {});
+                        },
+                      ),
+
+                      const Divider(height: 24),
+
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Game Music',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Play soft arcade music during matches',
+                        ),
+                        secondary: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondary.withValues(
+                              alpha: 0.15,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            musicOn
+                                ? Icons.music_note_rounded
+                                : Icons.music_off_rounded,
+                            color: theme.colorScheme.secondary,
+                          ),
+                        ),
+                        value: musicOn,
+                        onChanged: (val) async {
+                          sound?.playTapSound();
+                          await prefs?.setMusicEnabled(val);
+                          if (sound != null) {
+                            sound.musicEnabled = val;
+                            if (!val) sound.stopGameMusic();
+                          }
                           setState(() {});
                         },
                       ),
@@ -150,14 +200,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         secondary: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.purple.withValues(alpha: 0.15),
+                            color: theme.colorScheme.secondary.withValues(
+                              alpha: 0.15,
+                            ),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             vibrationOn
                                 ? Icons.vibration_rounded
                                 : Icons.phone_android_rounded,
-                            color: Colors.purple,
+                            color: theme.colorScheme.secondary,
                           ),
                         ),
                         value: vibrationOn,
@@ -167,76 +219,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           sound?.vibrationEnabled = val;
                           setState(() {});
                         },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Theme Selector Card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '🎨 Choose Theme',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _ThemeCard(
-                              name: 'Bubblegum',
-                              emoji: '🍬',
-                              themeKey: AppTheme.bubblegum,
-                              color1: AppTheme.bubblegumPrimary,
-                              color2: AppTheme.bubblegumSecondary,
-                              isSelected: themeKey == AppTheme.bubblegum,
-                              onTap: () {
-                                sound?.playTapSound();
-                                themeNotifier?.setTheme(AppTheme.bubblegum);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _ThemeCard(
-                              name: 'Cosmic',
-                              emoji: '🚀',
-                              themeKey: AppTheme.cosmic,
-                              color1: AppTheme.cosmicPrimary,
-                              color2: AppTheme.cosmicSecondary,
-                              isSelected: themeKey == AppTheme.cosmic,
-                              onTap: () {
-                                sound?.playTapSound();
-                                themeNotifier?.setTheme(AppTheme.cosmic);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _ThemeCard(
-                              name: 'Jungle',
-                              emoji: '🌿',
-                              themeKey: AppTheme.jungle,
-                              color1: AppTheme.junglePrimary,
-                              color2: AppTheme.jungleSecondary,
-                              isSelected: themeKey == AppTheme.jungle,
-                              onTap: () {
-                                sound?.playTapSound();
-                                themeNotifier?.setTheme(AppTheme.jungle);
-                              },
-                            ),
-                          ),
-                        ],
                       ),
                     ],
                   ),
@@ -270,21 +252,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         height: 50,
                         child: OutlinedButton.icon(
                           onPressed: _showResetConfirmationDialog,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_forever_rounded,
-                            color: Colors.redAccent,
+                            color: theme.colorScheme.secondary,
                           ),
-                          label: const Text(
+                          label: Text(
                             'Reset Statistics',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Colors.redAccent,
+                              color: theme.colorScheme.secondary,
                             ),
                           ),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                              color: Colors.redAccent,
+                            side: BorderSide(
+                              color: theme.colorScheme.secondary,
                               width: 2,
                             ),
                             shape: RoundedRectangleBorder(
@@ -310,12 +292,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.15),
+                      color: theme.colorScheme.primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.privacy_tip_rounded,
-                      color: Colors.green,
+                      color: theme.colorScheme.primary,
                     ),
                   ),
                   title: const Text(
@@ -339,80 +321,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeCard extends StatelessWidget {
-  final String name;
-  final String emoji;
-  final String themeKey;
-  final Color color1;
-  final Color color2;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ThemeCard({
-    required this.name,
-    required this.emoji,
-    required this.themeKey,
-    required this.color1,
-    required this.color2,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [color1, color2],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? Colors.white : Colors.transparent,
-            width: isSelected ? 3.5 : 0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? color1.withValues(alpha: 0.5)
-                  : Colors.black.withValues(alpha: 0.1),
-              blurRadius: isSelected ? 12 : 6,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 28)),
-            const SizedBox(height: 8),
-            Text(
-              name,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-            if (isSelected) ...[
-              const SizedBox(height: 4),
-              const Icon(
-                Icons.check_circle_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-            ],
-          ],
         ),
       ),
     );

@@ -6,11 +6,11 @@ import 'package:tic_tac_toe_game/domain/game_mode.dart';
 import 'package:tic_tac_toe_game/domain/match_config.dart';
 import 'package:tic_tac_toe_game/domain/match_length.dart';
 import 'package:tic_tac_toe_game/domain/player_symbol.dart';
+import 'package:tic_tac_toe_game/screens/game_setup_screen.dart';
 import 'package:tic_tac_toe_game/screens/gameplay_screen.dart';
 import 'package:tic_tac_toe_game/services/app_services.dart';
 import 'package:tic_tac_toe_game/services/preferences_service.dart';
 import 'package:tic_tac_toe_game/services/sound_service.dart';
-import 'package:tic_tac_toe_game/theme/app_theme.dart';
 import 'package:tic_tac_toe_game/widgets/game_board_widget.dart';
 
 const _config = MatchConfig(
@@ -22,16 +22,20 @@ const _config = MatchConfig(
   matchLength: MatchLength.bestOf3,
 );
 
-Future<void> _pumpGame(WidgetTester tester) async {
+Future<void> _pumpGame(
+  WidgetTester tester, {
+  MatchConfig config = _config,
+}) async {
   final prefs = await PreferencesService.getInstance();
-  final themeNotifier = ThemeNotifier(prefs);
   await tester.pumpWidget(
     AppServices(
       preferencesService: prefs,
-      soundService: SoundService(soundEnabled: false, vibrationEnabled: false),
-      themeNotifier: themeNotifier,
-      themeKey: themeNotifier.currentThemeKey,
-      child: const MaterialApp(home: GameplayScreen(matchConfig: _config)),
+      soundService: SoundService(
+        soundEnabled: false,
+        musicEnabled: false,
+        vibrationEnabled: false,
+      ),
+      child: MaterialApp(home: GameplayScreen(matchConfig: config)),
     ),
   );
   await tester.pump();
@@ -54,6 +58,61 @@ Future<void> _tapCell(WidgetTester tester, int index) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('Existing X default migrates to the reference O default', () async {
+    SharedPreferences.setMockInitialValues({'last_p1_symbol': 'X'});
+
+    final prefs = await PreferencesService.getInstance();
+
+    expect(prefs.lastSymbol, 'O');
+  });
+
+  testWidgets('Setup defaults to red O for Player 1 and blue X for Computer', (
+    tester,
+  ) async {
+    final prefs = await PreferencesService.getInstance();
+    await tester.pumpWidget(
+      AppServices(
+        preferencesService: prefs,
+        soundService: SoundService(
+          soundEnabled: false,
+          musicEnabled: false,
+          vibrationEnabled: false,
+        ),
+        child: const MaterialApp(home: GameSetupScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final playerFields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(
+      playerFields.first.decoration?.labelStyle?.color,
+      PlayerSymbol.O.color,
+    );
+    expect(
+      playerFields.last.decoration?.labelStyle?.color,
+      PlayerSymbol.X.color,
+    );
+    expect(find.text('Selected'), findsOneWidget);
+  });
+
+  testWidgets('Player 1 O starts first and the computer gets blue X', (
+    tester,
+  ) async {
+    await _pumpGame(
+      tester,
+      config: _config.copyWith(player1Symbol: PlayerSymbol.O),
+    );
+
+    final board = tester.widget<GameBoardWidget>(find.byType(GameBoardWidget));
+    expect(board.currentPlayer, PlayerSymbol.O);
+    expect(
+      _config.copyWith(player1Symbol: PlayerSymbol.O).player2Symbol,
+      PlayerSymbol.X,
+    );
+    expect(PlayerSymbol.O.color, const Color(0xFFFF2343));
+    expect(PlayerSymbol.X.color, const Color(0xFF00A8FF));
+  });
 
   testWidgets('Taps during the computer turn are ignored', (tester) async {
     await _pumpGame(tester);

@@ -7,16 +7,25 @@ import 'package:vibration/vibration.dart';
 
 class SoundService {
   bool soundEnabled;
+  bool musicEnabled;
   bool vibrationEnabled;
 
   AudioPlayer? _player;
+  AudioPlayer? _musicPlayer;
 
   Uint8List? _tapWav;
   Uint8List? _moveWav;
   Uint8List? _victoryWav;
+  Uint8List? _lossWav;
   Uint8List? _drawWav;
+  Uint8List? _gameMusicWav;
+  bool _isGameMusicPlaying = false;
 
-  SoundService({this.soundEnabled = true, this.vibrationEnabled = true}) {
+  SoundService({
+    this.soundEnabled = true,
+    this.musicEnabled = true,
+    this.vibrationEnabled = true,
+  }) {
     _initAudio();
   }
 
@@ -26,6 +35,7 @@ class SoundService {
       _tapWav = _generateTapWav();
       _moveWav = _generateMoveWav();
       _victoryWav = _generateVictoryWav();
+      _lossWav = _generateLossWav();
       _drawWav = _generateDrawWav();
     } catch (_) {
       // Gracefully handles environment without audio engine
@@ -55,8 +65,35 @@ class SoundService {
     await _playSound(_victoryWav);
   }
 
+  Future<void> playLossSound() async {
+    await _playSound(_lossWav);
+  }
+
   Future<void> playDrawSound() async {
     await _playSound(_drawWav);
+  }
+
+  Future<void> startGameMusic() async {
+    if (!musicEnabled || _isGameMusicPlaying) return;
+    try {
+      _gameMusicWav ??= _generateGameMusicWav();
+      _musicPlayer ??= AudioPlayer();
+      await _musicPlayer!.setReleaseMode(ReleaseMode.loop);
+      await _musicPlayer!.setVolume(0.12);
+      await _musicPlayer!.play(BytesSource(_gameMusicWav!));
+      _isGameMusicPlaying = true;
+    } catch (_) {
+      _isGameMusicPlaying = false;
+    }
+  }
+
+  Future<void> stopGameMusic() async {
+    _isGameMusicPlaying = false;
+    try {
+      await _musicPlayer?.stop();
+    } catch (_) {
+      // Audio playback may be unavailable on some devices.
+    }
   }
 
   Future<void> vibrateMove() async {
@@ -92,7 +129,9 @@ class SoundService {
   }
 
   void dispose() {
+    stopGameMusic();
     _player?.dispose();
+    _musicPlayer?.dispose();
   }
 
   // --- Synthetic Wave Generators ---
@@ -198,6 +237,65 @@ class SoundService {
         }
       }
       samples[i] = sampleVal;
+    }
+    return _generateWav(samples, sampleRate: sampleRate);
+  }
+
+  static Uint8List _generateLossWav() {
+    const sampleRate = 22050;
+    const duration = 0.55;
+    final totalSamples = (sampleRate * duration).toInt();
+    final samples = List<double>.filled(totalSamples, 0.0);
+    final notes = [
+      (freq: 392.00, start: 0.00, dur: 0.20),
+      (freq: 311.13, start: 0.18, dur: 0.20),
+      (freq: 233.08, start: 0.36, dur: 0.19),
+    ];
+
+    for (int i = 0; i < totalSamples; i++) {
+      final t = i / sampleRate;
+      double sampleVal = 0.0;
+      for (final note in notes) {
+        if (t >= note.start && t < note.start + note.dur) {
+          final noteT = t - note.start;
+          final envelope = exp(-noteT * 8);
+          sampleVal += sin(2 * pi * note.freq * noteT) * envelope * 0.45;
+        }
+      }
+      samples[i] = sampleVal;
+    }
+    return _generateWav(samples, sampleRate: sampleRate);
+  }
+
+  static Uint8List _generateGameMusicWav() {
+    const sampleRate = 22050;
+    const duration = 8.0;
+    const beatDuration = 0.5;
+    const notes = [
+      523.25,
+      659.25,
+      783.99,
+      659.25,
+      587.33,
+      698.46,
+      880.0,
+      698.46,
+    ];
+    final totalSamples = (sampleRate * duration).toInt();
+    final samples = List<double>.filled(totalSamples, 0.0);
+
+    for (int i = 0; i < totalSamples; i++) {
+      final t = i / sampleRate;
+      final beat = (t / beatDuration).floor();
+      final noteT = t - beat * beatDuration;
+      final note = notes[beat % notes.length];
+      final melodyEnvelope = exp(-noteT * 5);
+      final melody = sin(2 * pi * note * noteT) * melodyEnvelope * 0.2;
+      final pad =
+          sin(2 * pi * 261.63 * t) * 0.035 +
+          sin(2 * pi * 329.63 * t) * 0.025 +
+          sin(2 * pi * 392.0 * t) * 0.02;
+      samples[i] = melody + pad;
     }
     return _generateWav(samples, sampleRate: sampleRate);
   }

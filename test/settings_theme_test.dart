@@ -5,29 +5,16 @@ import 'package:tic_tac_toe_game/main.dart';
 import 'package:tic_tac_toe_game/screens/settings_screen.dart';
 import 'package:tic_tac_toe_game/services/preferences_service.dart';
 import 'package:tic_tac_toe_game/services/sound_service.dart';
-import 'package:tic_tac_toe_game/theme/app_theme.dart';
-
-/// The checkmark sits in the same Column as the theme's name.
-Finder _checkFor(String themeName) => find.descendant(
-  of: find
-      .ancestor(of: find.text(themeName), matching: find.byType(Column))
-      .first,
-  matching: find.byIcon(Icons.check_circle_rounded),
-);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('Selecting a theme moves the checkmark immediately', (
-    tester,
-  ) async {
-    // Phone-sized screen (like the Galaxy A23) so Settings is on screen.
+  testWidgets('Settings has no theme chooser', (tester) async {
     tester.view.physicalSize = const Size(1080, 2408);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
 
     final prefs = await PreferencesService.getInstance();
-    final notifier = ThemeNotifier(prefs);
     await tester.pumpWidget(
       TicTacToeApp(
         preferencesService: prefs,
@@ -35,7 +22,6 @@ void main() {
           soundEnabled: false,
           vibrationEnabled: false,
         ),
-        themeNotifier: notifier,
       ),
     );
     await tester.pump(const Duration(milliseconds: 1500));
@@ -43,16 +29,19 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
+
     expect(find.byType(SettingsScreen), findsOneWidget);
-
-    expect(_checkFor('Bubblegum'), findsOneWidget);
-    expect(_checkFor('Cosmic'), findsNothing);
-
-    await tester.tap(find.text('Cosmic'));
+    final musicTile = find.ancestor(
+      of: find.text('Game Music'),
+      matching: find.byType(SwitchListTile),
+    );
+    expect(musicTile, findsOneWidget);
+    await tester.tap(musicTile);
     await tester.pumpAndSettle();
+    expect(prefs.musicEnabled, isFalse);
 
-    expect(notifier.currentThemeKey, AppTheme.cosmic);
-    expect(_checkFor('Cosmic'), findsOneWidget);
-    expect(_checkFor('Bubblegum'), findsNothing);
+    expect(find.textContaining('Choose Theme'), findsNothing);
+    expect(find.text('Bubblegum'), findsNothing);
+    expect(find.text('Neon Dual'), findsNothing);
   });
 }

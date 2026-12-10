@@ -11,13 +11,13 @@ import 'game_screen.dart';
 class MenuScreen extends StatefulWidget {
   final PreferencesService prefsService;
   final SoundService soundService;
-  final VoidCallback onThemeChanged;
+  final VoidCallback onSettingsChanged;
 
   const MenuScreen({
     super.key,
     required this.prefsService,
     required this.soundService,
-    required this.onThemeChanged,
+    required this.onSettingsChanged,
   });
 
   @override
@@ -51,7 +51,7 @@ class _MenuScreenState extends State<MenuScreen> {
           widget.soundService.soundEnabled = widget.prefsService.soundEnabled;
           widget.soundService.vibrationEnabled =
               widget.prefsService.vibrationEnabled;
-          widget.onThemeChanged();
+          widget.onSettingsChanged();
         },
       ),
     );

@@ -8,6 +8,8 @@ import '../domain/match_length.dart';
 import '../domain/player_symbol.dart';
 import '../services/app_services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/branded_logo_widget.dart';
+import '../widgets/neon_background.dart';
 
 /// Names longer than this would overflow the score cards on small phones.
 const int maxNameLength = 12;
@@ -39,7 +41,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final prefs = AppServices.read(context)?.preferencesService;
     _player1Symbol = PlayerSymbol.values.firstWhere(
       (s) => s.name == prefs?.lastSymbol && s != PlayerSymbol.none,
-      orElse: () => PlayerSymbol.X,
+      orElse: () => PlayerSymbol.O,
     );
     _difficulty = GameDifficulty.values.firstWhere(
       (d) => d.name == prefs?.lastDifficulty,
@@ -114,55 +116,147 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppServices.maybeOf(context);
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
+    final theme = Theme.of(context);
+    final player1Color = _player1Symbol.color;
+    final player2Color = _player1Symbol.opposite.color;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Game Setup 🚀'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
-            services?.soundService.playTapSound();
-            Navigator.pop(context);
-          },
+    return NeonBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: theme.colorScheme.primary,
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: const BrandedLogoWidget(size: 28),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      AppTheme.cosmicPrimary,
+                      Color(0xFF7449FF),
+                      AppTheme.cosmicSecondary,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.cosmicPrimary.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                    ),
+                    BoxShadow(
+                      color: AppTheme.cosmicSecondary.withValues(alpha: 0.25),
+                      blurRadius: 20,
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(3),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cosmicCard,
+                    borderRadius: BorderRadius.circular(21),
+                  ),
+                  child: const Text(
+                    'Game Setup 🚀',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          leading: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.colorScheme.surface,
+              border: Border.all(color: theme.colorScheme.primary, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
+            child: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              onPressed: () {
+                services?.soundService.playTapSound();
+                Navigator.pop(context);
+              },
+              tooltip: 'Back',
+            ),
+          ),
         ),
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: SafeArea(
+        body: SafeArea(
           child: Column(
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                   children: [
                     // Mode Selector Card
                     _SectionCard(
                       title: '🎯 Game Mode',
-                      child: SegmentedButton<GameMode>(
-                        segments: const [
-                          ButtonSegment(
-                            value: GameMode.vsComputer,
-                            label: Text('vs Computer'),
-                            icon: Icon(Icons.computer_rounded),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _ModeOption(
+                              title: 'vs Computer',
+                              icon: Icons.computer_rounded,
+                              color: AppTheme.cosmicPrimary,
+                              isSelected: _mode == GameMode.vsComputer,
+                              onTap: () {
+                                services?.soundService.playTapSound();
+                                _onModeChanged(GameMode.vsComputer);
+                              },
+                            ),
                           ),
-                          ButtonSegment(
-                            value: GameMode.vsPlayer,
-                            label: Text('2 Players'),
-                            icon: Icon(Icons.people_rounded),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _ModeOption(
+                              title: '2 Players',
+                              icon: Icons.people_rounded,
+                              color: AppTheme.cosmicSecondary,
+                              isSelected: _mode == GameMode.vsPlayer,
+                              onTap: () {
+                                services?.soundService.playTapSound();
+                                _onModeChanged(GameMode.vsPlayer);
+                              },
+                            ),
                           ),
                         ],
-                        selected: {_mode},
-                        onSelectionChanged: (set) {
-                          services?.soundService.playTapSound();
-                          _onModeChanged(set.first);
-                        },
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
 
                     // Player Names Input
                     _SectionCard(
@@ -179,11 +273,34 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: player1Color.withValues(alpha: 0.75),
+                                  width: 1.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: player1Color,
+                                  width: 2.5,
+                                ),
+                              ),
+                              labelStyle: TextStyle(color: player1Color),
+                              prefixIconColor: player1Color,
+                              counterStyle: const TextStyle(
+                                color: Colors.white70,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               filled: true,
-                              fillColor: Theme.of(context).colorScheme.surface,
+                              fillColor: AppTheme.cosmicBoardSurface,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           TextField(
                             controller: _player2NameController,
                             maxLength: maxNameLength,
@@ -200,15 +317,38 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: player2Color.withValues(alpha: 0.75),
+                                  width: 1.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: player2Color,
+                                  width: 2.5,
+                                ),
+                              ),
+                              labelStyle: TextStyle(color: player2Color),
+                              prefixIconColor: player2Color,
+                              counterStyle: const TextStyle(
+                                color: Colors.white70,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               filled: true,
-                              fillColor: Theme.of(context).colorScheme.surface,
+                              fillColor: AppTheme.cosmicBoardSurface,
                             ),
                           ),
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
 
                     // Symbol Selection Card
                     _SectionCard(
@@ -225,7 +365,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: _SymbolCard(
                               symbol: PlayerSymbol.O,
@@ -241,7 +381,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                     ),
 
                     if (_mode == GameMode.vsComputer) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       // CPU Difficulty Selection
                       _SectionCard(
                         title: '🤖 CPU Difficulty',
@@ -272,7 +412,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                       ),
                     ],
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
 
                     // Match Length Selection Card
                     _SectionCard(
@@ -306,33 +446,52 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
               // Start Match Button
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
+                  horizontal: 14,
+                  vertical: 8,
                 ),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 60,
-                  child: ElevatedButton(
-                    onPressed: _startMatch,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00E676), // Vibrant Green
-                      foregroundColor: Colors.white,
-                      elevation: 6,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
+                  height: 56,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF00E85D), Color(0xFF00B947)],
                       ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '🚀 Start Match',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                          ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: const Color(0xFF72FF9B),
+                        width: 2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.cosmicAccent.withValues(alpha: 0.5),
+                          blurRadius: 20,
+                          spreadRadius: 1,
                         ),
                       ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _startMatch,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '🚀 Start Match',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -353,19 +512,128 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    final theme = Theme.of(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            AppTheme.cosmicPrimary,
+            Color(0xFF365DFF),
+            Color(0xFF9B35E5),
+            AppTheme.cosmicSecondary,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.cosmicPrimary.withValues(alpha: 0.22),
+            blurRadius: 18,
+            offset: const Offset(-2, 5),
+          ),
+          BoxShadow(
+            color: AppTheme.cosmicSecondary.withValues(alpha: 0.18),
+            blurRadius: 18,
+            offset: const Offset(2, 5),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(3),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.cosmicCard,
+          borderRadius: BorderRadius.circular(21),
+        ),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             child,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeOption extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ModeOption({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            gradient: isSelected
+                ? LinearGradient(colors: [color, color.withValues(alpha: 0.72)])
+                : null,
+            color: isSelected ? null : color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: color.withValues(alpha: isSelected ? 1 : 0.75),
+              width: isSelected ? 2 : 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: isSelected ? 0.4 : 0.15),
+                blurRadius: isSelected ? 14 : 8,
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isSelected ? Icons.check_rounded : icon,
+                color: Colors.white,
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -386,20 +654,23 @@ class _SymbolCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = symbol.color;
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected
-              ? color.withValues(alpha: 0.15)
-              : Colors.transparent,
-          border: Border.all(
-            color: isSelected ? color : Colors.grey.shade300,
-            width: isSelected ? 3 : 1.5,
-          ),
-          borderRadius: BorderRadius.circular(20),
+          color: AppTheme.cosmicBoardSurface,
+          border: Border.all(color: color, width: isSelected ? 3.5 : 2),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: isSelected ? 0.7 : 0.3),
+              blurRadius: isSelected ? 18 : 10,
+              spreadRadius: isSelected ? 2 : 0,
+            ),
+          ],
         ),
         child: Column(
           children: [
@@ -409,15 +680,18 @@ class _SymbolCard extends StatelessWidget {
                 fontSize: 48,
                 fontWeight: FontWeight.w900,
                 color: color,
+                shadows: [
+                  Shadow(color: color.withValues(alpha: 0.8), blurRadius: 14),
+                ],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               isSelected ? 'Selected' : 'Select',
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: isSelected ? color : Colors.grey.shade600,
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
               ),
             ),
           ],

@@ -25,12 +25,8 @@ class ModeStats {
 
 class PreferencesService {
   static const String _keySoundEnabled = 'sound_enabled';
+  static const String _keyMusicEnabled = 'music_enabled';
   static const String _keyVibrationEnabled = 'vibration_enabled';
-  static const String _keySelectedTheme = 'selected_theme';
-
-  static const String themeBubblegum = 'bubblegum';
-  static const String themeCosmic = 'cosmic';
-  static const String themeJungle = 'jungle';
 
   final SharedPreferences _prefs;
 
@@ -38,6 +34,12 @@ class PreferencesService {
 
   static Future<PreferencesService> getInstance() async {
     final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_keyRedPlayerOneDefaultApplied) != true) {
+      if (prefs.getString(_keyLastSymbol) == 'X') {
+        await prefs.setString(_keyLastSymbol, 'O');
+      }
+      await prefs.setBool(_keyRedPlayerOneDefaultApplied, true);
+    }
     return PreferencesService(prefs);
   }
 
@@ -49,17 +51,16 @@ class PreferencesService {
     return await _prefs.setBool(_keySoundEnabled, value);
   }
 
+  bool get musicEnabled => _prefs.getBool(_keyMusicEnabled) ?? true;
+
+  Future<bool> setMusicEnabled(bool value) async {
+    return await _prefs.setBool(_keyMusicEnabled, value);
+  }
+
   bool get vibrationEnabled => _prefs.getBool(_keyVibrationEnabled) ?? true;
 
   Future<bool> setVibrationEnabled(bool value) async {
     return await _prefs.setBool(_keyVibrationEnabled, value);
-  }
-
-  String get selectedTheme =>
-      _prefs.getString(_keySelectedTheme) ?? themeBubblegum;
-
-  Future<bool> setSelectedTheme(String theme) async {
-    return await _prefs.setString(_keySelectedTheme, theme);
   }
 
   // Last-used match setup (remembered between launches)
@@ -69,6 +70,8 @@ class PreferencesService {
   static const String _keyLastSymbol = 'last_p1_symbol';
   static const String _keyLastDifficulty = 'last_difficulty';
   static const String _keyLastMatchLength = 'last_match_length';
+  static const String _keyRedPlayerOneDefaultApplied =
+      'red_player_one_default_applied';
 
   String? get lastPlayer1Name => _prefs.getString(_keyLastP1Name);
   String? get lastPlayer2Name => _prefs.getString(_keyLastP2Name);

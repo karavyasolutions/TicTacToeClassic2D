@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/player_symbol.dart';
 import '../domain/winning_line.dart';
 import '../services/app_services.dart';
+import '../theme/app_theme.dart';
 import 'cell_mark_widget.dart';
 
 /// 3x3 Interactive Gameplay Board Widget.
@@ -99,8 +100,7 @@ class _GameBoardWidgetState extends State<GameBoardWidget>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
+    const primaryColor = AppTheme.cosmicPrimary;
 
     // Determine line color from winner or theme accent
     final lineColor = widget.winningIndices.isNotEmpty
@@ -111,103 +111,174 @@ class _GameBoardWidgetState extends State<GameBoardWidget>
       aspectRatio: 1.0,
       child: Container(
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: primaryColor.withValues(alpha: 0.3),
-            width: 3,
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              AppTheme.cosmicPrimary,
+              Color(0xFF087BFF),
+              Color(0xFF9B35E5),
+              AppTheme.cosmicSecondary,
+            ],
+            stops: [0, 0.48, 0.78, 1],
           ),
+          borderRadius: BorderRadius.circular(30),
           boxShadow: [
             BoxShadow(
-              color: primaryColor.withValues(alpha: 0.15),
-              blurRadius: 20,
-              spreadRadius: 2,
-              offset: const Offset(0, 8),
+              color: AppTheme.cosmicPrimary.withValues(alpha: 0.38),
+              blurRadius: 26,
+              spreadRadius: 1,
+              offset: const Offset(-2, 6),
+            ),
+            BoxShadow(
+              color: AppTheme.cosmicSecondary.withValues(alpha: 0.34),
+              blurRadius: 28,
+              spreadRadius: 1,
+              offset: const Offset(3, 6),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(12),
-        child: Stack(
-          children: [
-            // 3x3 Grid of Cells
-            GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-              ),
-              itemCount: 9,
-              itemBuilder: (context, index) {
-                final symbol = widget.cells[index];
-                final isWinningCell = widget.winningIndices.contains(index);
-
-                return AnimatedBuilder(
-                  animation: _pulseAnimation,
-                  builder: (context, child) {
-                    final scale = isWinningCell ? _pulseAnimation.value : 1.0;
-                    return Transform.scale(
-                      scale: scale,
-                      child: GestureDetector(
-                        onTap: () => _handleTap(index),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          decoration: BoxDecoration(
-                            color: isWinningCell
-                                ? symbol.color.withValues(alpha: 0.25)
-                                : theme.colorScheme.surfaceContainerHighest
-                                      .withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: isWinningCell
-                                  ? symbol.color
-                                  : primaryColor.withValues(alpha: 0.15),
-                              width: isWinningCell ? 3 : 1.5,
-                            ),
-                            boxShadow: isWinningCell
-                                ? [
-                                    BoxShadow(
-                                      color: symbol.color.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                      blurRadius: 12,
-                                      spreadRadius: 2,
-                                    ),
-                                  ]
-                                : [],
+        padding: const EdgeInsets.all(4),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppTheme.cosmicBoardSurface,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          padding: const EdgeInsets.all(8),
+          child: Stack(
+            children: [
+              // 3x3 Grid of Cells
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _NeonGridPainter(color: primaryColor),
+                      ),
+                    ),
+                    GridView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
                           ),
-                          child: Center(child: CellMarkWidget(symbol: symbol)),
+                      itemCount: 9,
+                      itemBuilder: (context, index) {
+                        final symbol = widget.cells[index];
+                        final isWinningCell = widget.winningIndices.contains(
+                          index,
+                        );
+
+                        return AnimatedBuilder(
+                          animation: _pulseAnimation,
+                          builder: (context, child) {
+                            final scale = isWinningCell
+                                ? _pulseAnimation.value
+                                : 1.0;
+                            return Transform.scale(
+                              scale: scale,
+                              child: GestureDetector(
+                                onTap: () => _handleTap(index),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  decoration: BoxDecoration(
+                                    color: isWinningCell
+                                        ? symbol.color.withValues(alpha: 0.22)
+                                        : Colors.transparent,
+                                    boxShadow: isWinningCell
+                                        ? [
+                                            BoxShadow(
+                                              color: symbol.color.withValues(
+                                                alpha: 0.5,
+                                              ),
+                                              blurRadius: 12,
+                                              spreadRadius: 2,
+                                            ),
+                                          ]
+                                        : [],
+                                  ),
+                                  child: Center(
+                                    child: CellMarkWidget(symbol: symbol),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                    if (widget.winningLine != WinningLine.none)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedBuilder(
+                            animation: _lineAnimation,
+                            builder: (context, child) {
+                              return CustomPaint(
+                                painter: WinningLinePainter(
+                                  line: widget.winningLine,
+                                  progress: _lineAnimation.value,
+                                  color: lineColor,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    );
-                  },
-                );
-              },
-            ),
-
-            // Animated Winning Strike Line Painter
-            if (widget.winningLine != WinningLine.none)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedBuilder(
-                    animation: _lineAnimation,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: WinningLinePainter(
-                          line: widget.winningLine,
-                          progress: _lineAnimation.value,
-                          color: lineColor,
-                        ),
-                      );
-                    },
-                  ),
+                  ],
                 ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _NeonGridPainter extends CustomPainter {
+  final Color color;
+
+  const _NeonGridPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokeWidth = size.shortestSide * 0.018;
+    final lines = [
+      (Offset(size.width / 3, 0), Offset(size.width / 3, size.height)),
+      (Offset(size.width * 2 / 3, 0), Offset(size.width * 2 / 3, size.height)),
+      (Offset(0, size.height / 3), Offset(size.width, size.height / 3)),
+      (Offset(0, size.height * 2 / 3), Offset(size.width, size.height * 2 / 3)),
+    ];
+
+    final glowPaint = Paint()
+      ..color = color.withValues(alpha: 0.7)
+      ..strokeWidth = strokeWidth * 2.2
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
+    final corePaint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    final highlightPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
+      ..strokeWidth = strokeWidth * 0.22
+      ..strokeCap = StrokeCap.round;
+
+    for (final (start, end) in lines) {
+      canvas.drawLine(start, end, glowPaint);
+      canvas.drawLine(start, end, corePaint);
+      canvas.drawLine(
+        start.translate(-strokeWidth * 0.14, -strokeWidth * 0.14),
+        end.translate(-strokeWidth * 0.14, -strokeWidth * 0.14),
+        highlightPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NeonGridPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// CustomPainter for the animated glowing strike line across winning 3 cells.

@@ -15,6 +15,8 @@ class ConfettiOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Stack(
       children: [
         child,
@@ -29,13 +31,10 @@ class ConfettiOverlay extends StatelessWidget {
             maxBlastForce: 25,
             minBlastForce: 10,
             gravity: 0.25,
-            colors: const [
-              Color(0xFFFF4081), // Magenta / Pink
-              Color(0xFF00E5FF), // Cyan
-              Color(0xFFFFD700), // Gold
-              Color(0xFF7C4DFF), // Purple
-              Color(0xFF00E676), // Neon Green
-              Color(0xFFFF9800), // Orange
+            colors: [
+              colorScheme.primary,
+              colorScheme.secondary,
+              colorScheme.tertiary,
             ],
           ),
         ),

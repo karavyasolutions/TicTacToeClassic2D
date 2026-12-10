@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../services/app_services.dart';
 import '../services/preferences_service.dart';
-import '../theme/app_theme.dart';
+import '../widgets/branded_logo_widget.dart';
+import '../widgets/neon_background.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -43,6 +44,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Future<void> _showResetConfirmationDialog() async {
     final services = AppServices.maybeOf(context);
     services?.soundService.playTapSound();
+    final theme = Theme.of(context);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -59,7 +61,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
+              backgroundColor: theme.colorScheme.secondary,
               foregroundColor: Colors.white,
             ),
             child: const Text('Reset All'),
@@ -86,31 +88,35 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppServices.maybeOf(context);
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
+    final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Statistics 🏆'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
-            services?.soundService.playTapSound();
-            Navigator.pop(context);
-          },
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded),
-            tooltip: 'Reset Stats',
-            onPressed: _showResetConfirmationDialog,
+    return NeonBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Row(
+            children: [
+              BrandedLogoWidget(size: 28),
+              SizedBox(width: 12),
+              Text('Statistics 🏆'),
+            ],
           ),
-        ],
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: SafeArea(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () {
+              services?.soundService.playTapSound();
+              Navigator.pop(context);
+            },
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded),
+              tooltip: 'Reset Stats',
+              onPressed: _showResetConfirmationDialog,
+            ),
+          ],
+        ),
+        body: SafeArea(
           child: Column(
             children: [
               Expanded(
@@ -120,28 +126,28 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     _StatCard(
                       title: 'CPU - Easy Mode',
                       emoji: '🌱',
-                      color: const Color(0xFF66BB6A), // Light Green
+                      color: theme.colorScheme.primary,
                       stats: _easyStats,
                     ),
                     const SizedBox(height: 16),
                     _StatCard(
                       title: 'CPU - Medium Mode',
                       emoji: '⚡',
-                      color: const Color(0xFFFFB74D), // Amber
+                      color: theme.colorScheme.secondary,
                       stats: _mediumStats,
                     ),
                     const SizedBox(height: 16),
                     _StatCard(
                       title: 'CPU - Hard Mode',
                       emoji: '🔥',
-                      color: const Color(0xFFEF5350), // Red
+                      color: theme.colorScheme.primary,
                       stats: _hardStats,
                     ),
                     const SizedBox(height: 16),
                     _StatCard(
                       title: '2 Players (Pass & Play)',
                       emoji: '👥',
-                      color: const Color(0xFF42A5F5), // Blue
+                      color: theme.colorScheme.secondary,
                       stats: _vsPlayerStats,
                     ),
                     const SizedBox(height: 24),
@@ -160,20 +166,23 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   height: 54,
                   child: OutlinedButton.icon(
                     onPressed: _showResetConfirmationDialog,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_sweep_rounded,
-                      color: Colors.redAccent,
+                      color: theme.colorScheme.secondary,
                     ),
-                    label: const Text(
+                    label: Text(
                       'Reset Statistics',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.redAccent,
+                        color: theme.colorScheme.secondary,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.redAccent, width: 2),
+                      side: BorderSide(
+                        color: theme.colorScheme.secondary,
+                        width: 2,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -204,86 +213,97 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 22)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${stats.winPercentage.toStringAsFixed(1)}%',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+    final theme = Theme.of(context);
 
-            // Win / Loss / Draw stats counters
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _StatItem(
-                  label: 'Wins',
-                  value: stats.wins.toString(),
-                  icon: '🏆',
-                  color: Colors.green,
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.2),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                _StatItem(
-                  label: 'Losses',
-                  value: stats.losses.toString(),
-                  icon: '❌',
-                  color: Colors.redAccent,
+                child: Text(emoji, style: const TextStyle(fontSize: 22)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
-                _StatItem(
-                  label: 'Draws',
-                  value: stats.draws.toString(),
-                  icon: '🤝',
-                  color: Colors.orange,
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                _StatItem(
-                  label: 'Total',
-                  value: stats.totalGames.toString(),
-                  icon: '📊',
-                  color: Colors.blueAccent,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
-            ),
-          ],
-        ),
+                child: Text(
+                  '${stats.winPercentage.toStringAsFixed(1)}%',
+                  style: TextStyle(
+                    color: theme.colorScheme.onPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _StatItem(
+                label: 'Wins',
+                value: stats.wins.toString(),
+                icon: '🏆',
+                color: theme.colorScheme.primary,
+              ),
+              _StatItem(
+                label: 'Losses',
+                value: stats.losses.toString(),
+                icon: '❌',
+                color: theme.colorScheme.secondary,
+              ),
+              _StatItem(
+                label: 'Draws',
+                value: stats.draws.toString(),
+                icon: '🤝',
+                color: theme.colorScheme.primary,
+              ),
+              _StatItem(
+                label: 'Total',
+                value: stats.totalGames.toString(),
+                icon: '📊',
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

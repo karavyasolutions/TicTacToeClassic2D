@@ -6,6 +6,8 @@ import '../domain/game_mode.dart';
 import '../services/ad_service.dart';
 import '../services/app_services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/branded_logo_widget.dart';
+import '../widgets/neon_background.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -44,84 +46,92 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final services = AppServices.maybeOf(context);
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
+    final theme = Theme.of(context);
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmExit(context);
       },
-      child: Scaffold(
-        bottomNavigationBar: const BannerAdWidget(),
-        body: Container(
-          decoration: BoxDecoration(gradient: gradient),
-          child: SafeArea(
+      child: NeonBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          bottomNavigationBar: const BannerAdWidget(),
+          body: SafeArea(
             child: Column(
               children: [
                 const SizedBox(height: 20),
                 // App Title Banner
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 24),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 20,
-                    horizontal: 24,
-                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardTheme.color,
+                    gradient: const LinearGradient(
+                      colors: [
+                        AppTheme.cosmicPrimary,
+                        Color(0xFF763CFA),
+                        AppTheme.cosmicSecondary,
+                      ],
+                    ),
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
+                        color: AppTheme.cosmicPrimary.withValues(alpha: 0.25),
+                        blurRadius: 18,
+                        offset: const Offset(-2, 5),
+                      ),
+                      BoxShadow(
+                        color: AppTheme.cosmicSecondary.withValues(alpha: 0.2),
+                        blurRadius: 18,
+                        offset: const Offset(2, 5),
                       ),
                     ],
                   ),
-                  // Scales down on narrow phones / large system font sizes
-                  // instead of overflowing.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary
-                                .withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Text(
-                            '❌⭕',
-                            style: TextStyle(fontSize: 28),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Tic Tac Toe',
-                              style: TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w900,
-                                color: Theme.of(context).colorScheme.onSurface,
+                  padding: const EdgeInsets.all(3),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 20,
+                      horizontal: 24,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cosmicCard,
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    // Scales down on narrow phones / large system font sizes
+                    // instead of overflowing.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const BrandedLogoWidget(size: 64),
+                          const SizedBox(width: 14),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Tic Tac Toe',
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w900,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'Classic 2D',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary,
+                              Text(
+                                'Classic 2D',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 2,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.75),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -140,7 +150,7 @@ class HomeScreen extends StatelessWidget {
                         emoji: '🎮',
                         title: 'vs Computer',
                         subtitle: 'Play against smart AI',
-                        color: const Color(0xFFFF5252), // Vibrant Red/Coral
+                        color: theme.colorScheme.primary,
                         onTap: () => _onNavigate(
                           context,
                           AppRouter.setup,
@@ -152,7 +162,7 @@ class HomeScreen extends StatelessWidget {
                         emoji: '👥',
                         title: '2 Players',
                         subtitle: 'Pass & Play with a friend',
-                        color: const Color(0xFF448AFF), // Vibrant Blue
+                        color: theme.colorScheme.secondary,
                         onTap: () => _onNavigate(
                           context,
                           AppRouter.setup,
@@ -164,7 +174,7 @@ class HomeScreen extends StatelessWidget {
                         emoji: '🏆',
                         title: 'Statistics',
                         subtitle: 'View your wins and records',
-                        color: const Color(0xFFFFAB00), // Vibrant Amber/Gold
+                        color: theme.colorScheme.primary,
                         onTap: () => _onNavigate(context, AppRouter.stats),
                       ),
                       const SizedBox(height: 16),
@@ -172,15 +182,15 @@ class HomeScreen extends StatelessWidget {
                         emoji: '❓',
                         title: 'How to Play',
                         subtitle: 'Learn the rules and tips',
-                        color: const Color(0xFF00E676), // Vibrant Emerald
+                        color: theme.colorScheme.primary,
                         onTap: () => _onNavigate(context, AppRouter.howToPlay),
                       ),
                       const SizedBox(height: 16),
                       _MenuButton(
                         emoji: '⚙️',
                         title: 'Settings',
-                        subtitle: 'Sounds, vibration & themes',
-                        color: const Color(0xFFAB47BC), // Vibrant Purple
+                        subtitle: 'Sounds & vibration',
+                        color: theme.colorScheme.secondary,
                         onTap: () => _onNavigate(context, AppRouter.settings),
                       ),
                       const SizedBox(height: 24),
@@ -221,12 +231,13 @@ class _MenuButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: color,
+            color: AppTheme.cosmicCard,
             borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: color.withValues(alpha: 0.7), width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: color.withValues(alpha: 0.4),
-                blurRadius: 10,
+                color: color.withValues(alpha: 0.22),
+                blurRadius: 16,
                 offset: const Offset(0, 5),
               ),
             ],
@@ -237,7 +248,7 @@ class _MenuButton extends StatelessWidget {
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: color.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: Center(

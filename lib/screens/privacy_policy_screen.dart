@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_services.dart';
-import '../theme/app_theme.dart';
+import '../widgets/branded_logo_widget.dart';
+import '../widgets/neon_background.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
@@ -10,32 +11,41 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppServices.maybeOf(context);
     final sound = services?.soundService;
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
+    final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Disclaimer & Privacy Policy 🔒'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
-            sound?.playTapSound();
-            Navigator.pop(context);
-          },
+    return NeonBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Row(
+            children: [
+              BrandedLogoWidget(size: 28),
+              SizedBox(width: 12),
+              Text('Privacy Policy 🔒'),
+            ],
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () {
+              sound?.playTapSound();
+              Navigator.pop(context);
+            },
+          ),
         ),
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: SafeArea(
+        body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
               Card(
+                color: theme.colorScheme.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                    width: 2,
+                  ),
                 ),
-                elevation: 4,
+                elevation: 12,
                 child: Padding(
                   padding: const EdgeInsets.all(24.0),
                   child: Column(
@@ -46,22 +56,26 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary
-                                  .withValues(alpha: 0.15),
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.2,
+                              ),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.security_rounded,
                               size: 32,
-                              color: Colors.blueAccent,
+                              color: theme.colorScheme.primary,
                             ),
                           ),
                           const SizedBox(width: 16),
-                          Expanded(
+                          const Expanded(
                             child: Text(
                               'Disclaimer & Privacy Policy',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ],
@@ -72,6 +86,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: Colors.white,
                           height: 1.4,
                         ),
                       ),
@@ -101,7 +116,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                         'By using this application, you agree to this disclaimer and applicable terms.',
                       ),
                       const SizedBox(height: 20),
-                      const Divider(),
+                      Divider(color: Colors.white.withValues(alpha: 0.2)),
                       const SizedBox(height: 12),
                       const Center(
                         child: Text(
@@ -110,7 +125,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey,
+                            color: Colors.white70,
                             height: 1.5,
                           ),
                         ),
@@ -135,14 +150,18 @@ class PrivacyPolicyScreen extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             body,
             style: const TextStyle(
               fontSize: 14,
-              color: Colors.black87,
+              color: Colors.white70,
               height: 1.4,
             ),
           ),

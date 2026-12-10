@@ -28,14 +28,9 @@ void main() {
     (WidgetTester tester) async {
       final prefs = await PreferencesService.getInstance();
       final sound = SoundService(soundEnabled: false, vibrationEnabled: false);
-      final themeNotifier = ThemeNotifier(prefs);
 
       await tester.pumpWidget(
-        TicTacToeApp(
-          preferencesService: prefs,
-          soundService: sound,
-          themeNotifier: themeNotifier,
-        ),
+        TicTacToeApp(preferencesService: prefs, soundService: sound),
       );
 
       // Verify SplashScreen is presented
@@ -61,14 +56,9 @@ void main() {
   ) async {
     final prefs = await PreferencesService.getInstance();
     final sound = SoundService(soundEnabled: false, vibrationEnabled: false);
-    final themeNotifier = ThemeNotifier(prefs);
 
     await tester.pumpWidget(
-      TicTacToeApp(
-        preferencesService: prefs,
-        soundService: sound,
-        themeNotifier: themeNotifier,
-      ),
+      TicTacToeApp(preferencesService: prefs, soundService: sound),
     );
 
     await tester.pump(const Duration(milliseconds: 1500));
@@ -89,14 +79,9 @@ void main() {
     (WidgetTester tester) async {
       final prefs = await PreferencesService.getInstance();
       final sound = SoundService(soundEnabled: false, vibrationEnabled: false);
-      final themeNotifier = ThemeNotifier(prefs);
 
       await tester.pumpWidget(
-        TicTacToeApp(
-          preferencesService: prefs,
-          soundService: sound,
-          themeNotifier: themeNotifier,
-        ),
+        TicTacToeApp(preferencesService: prefs, soundService: sound),
       );
 
       await tester.pump(const Duration(milliseconds: 1500));
@@ -133,11 +118,12 @@ void main() {
 
       // Navigate to Privacy Policy & Disclaimer from Settings
       final privacyFinder = find.text('Privacy Policy & Disclaimer');
-      await tester.scrollUntilVisible(
+      await tester.dragUntilVisible(
         privacyFinder,
-        200,
-        scrollable: find.byType(Scrollable).first,
+        find.byType(ListView),
+        const Offset(0, -300),
       );
+      await tester.pumpAndSettle();
       await tester.tap(privacyFinder);
       await tester.pumpAndSettle();
 
@@ -157,22 +143,9 @@ void main() {
     },
   );
 
-  testWidgets('Theme switching in ThemeNotifier updates ThemeData', (
-    WidgetTester tester,
-  ) async {
-    final prefs = await PreferencesService.getInstance();
-    final themeNotifier = ThemeNotifier(prefs);
-
-    expect(themeNotifier.currentThemeKey, AppTheme.bubblegum);
-    expect(themeNotifier.themeData.primaryColor, AppTheme.bubblegumPrimary);
-
-    await themeNotifier.setTheme(AppTheme.cosmic);
-    expect(themeNotifier.currentThemeKey, AppTheme.cosmic);
-    expect(themeNotifier.themeData.primaryColor, AppTheme.cosmicPrimary);
-
-    await themeNotifier.setTheme(AppTheme.jungle);
-    expect(themeNotifier.currentThemeKey, AppTheme.jungle);
-    expect(themeNotifier.themeData.primaryColor, AppTheme.junglePrimary);
+  test('AppTheme keeps the reference cyan and red colors fixed', () {
+    expect(AppTheme.themeData.colorScheme.primary, AppTheme.cosmicPrimary);
+    expect(AppTheme.themeData.colorScheme.secondary, AppTheme.cosmicSecondary);
   });
 
   testWidgets('MatchConfig model getters and copyWith work', (

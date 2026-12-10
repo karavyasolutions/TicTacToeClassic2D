@@ -12,11 +12,14 @@ import '../domain/match_length.dart';
 import '../domain/player_symbol.dart';
 import '../services/ad_service.dart';
 import '../services/app_services.dart';
+import '../services/sound_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confetti_overlay.dart';
 import '../widgets/game_board_widget.dart';
+import '../widgets/neon_background.dart';
 import '../widgets/pause_dialog.dart';
 import '../widgets/result_dialog.dart';
+import '../widgets/branded_logo_widget.dart';
 
 /// Full interactive Gameplay Controller & Screen.
 /// Manages turn state, artificial CPU move delay, score tracking,
@@ -43,8 +46,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
   int _drawScore = 0;
   int _currentRound = 1;
 
-  /// X starts round 1; the starting symbol alternates every round after that.
-  PlayerSymbol _roundStarter = PlayerSymbol.X;
+  /// Player 1 starts round 1; the starting symbol alternates each round.
+  late PlayerSymbol _roundStarter;
+  SoundService? _soundService;
 
   bool _isCpuThinking = false;
   bool _isMatchOver = false;
@@ -65,24 +69,30 @@ class _GameplayScreenState extends State<GameplayScreen> {
           mode: GameMode.vsComputer,
           player1Name: 'Player 1',
           player2Name: 'Computer',
-          player1Symbol: PlayerSymbol.X,
+          player1Symbol: PlayerSymbol.O,
           difficulty: GameDifficulty.medium,
           matchLength: MatchLength.bestOf3,
         );
 
+    _roundStarter = _config.player1Symbol;
+    _soundService = AppServices.read(context)?.soundService;
     _boardState = BoardState.initial(startingPlayer: _roundStarter);
     _confettiController = ConfettiController(
       duration: const Duration(seconds: 3),
     );
 
     // If CPU goes first, trigger AI move
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkCpuTurn());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkCpuTurn();
+      _soundService?.startGameMusic();
+    });
   }
 
   @override
   void dispose() {
     _cpuTimer?.cancel();
     _resultTimer?.cancel();
+    _soundService?.stopGameMusic();
     _confettiController.dispose();
     super.dispose();
   }
@@ -193,9 +203,14 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
     final services = AppServices.maybeOf(context);
 
+    _soundService?.stopGameMusic();
     setState(() {
       if (_boardState.winner != PlayerSymbol.none) {
-        services?.soundService.playVictorySound();
+        if (_boardState.winner == _config.player1Symbol) {
+          services?.soundService.playVictorySound();
+        } else {
+          services?.soundService.playLossSound();
+        }
         services?.soundService.vibrateWin();
         _confettiController.play();
 
@@ -294,6 +309,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
       _roundStarter = _roundStarter.opposite;
       _boardState = BoardState.initial(startingPlayer: _roundStarter);
     });
+    _soundService?.startGameMusic();
     _checkCpuTurn();
   }
 
@@ -307,9 +323,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
       _player2Score = 0;
       _drawScore = 0;
       _isMatchOver = false;
-      _roundStarter = PlayerSymbol.X;
+      _roundStarter = _config.player1Symbol;
       _boardState = BoardState.initial(startingPlayer: _roundStarter);
     });
+    _soundService?.startGameMusic();
     _checkCpuTurn();
   }
 
@@ -321,6 +338,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     services?.soundService.playTapSound();
 
     // Block input and cancel any pending computer move.
+    _soundService?.stopGameMusic();
     setState(() {
       _isPaused = true;
       _cancelCpuMove();
@@ -340,6 +358,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
       case PauseDialogAction.resume:
       default:
         // Restart the computer's move if it was its turn.
+        _soundService?.startGameMusic();
         _checkCpuTurn();
         break;
     }
@@ -358,10 +377,6 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final services = AppServices.maybeOf(context);
-    final themeKey =
-        services?.themeNotifier.currentThemeKey ?? AppTheme.bubblegum;
-    final gradient = AppTheme.getBackgroundGradient(themeKey);
     final mediaQuery = MediaQuery.of(context);
     final isTabletOrLandscape =
         mediaQuery.size.width >= 600 ||
@@ -374,11 +389,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
       },
       child: ConfettiOverlay(
         controller: _confettiController,
-        child: Scaffold(
-          bottomNavigationBar: const BannerAdWidget(),
-          body: Container(
-            decoration: BoxDecoration(gradient: gradient),
-            child: SafeArea(
+        child: NeonBackground(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            bottomNavigationBar: const BannerAdWidget(),
+            body: SafeArea(
               child: Column(
                 children: [
                   // Header Bar with Player Scores and Pause Button
@@ -406,57 +421,128 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   /// Top Header Bar with Player Badges, Current Scores, & Pause Button
   Widget _buildHeaderBar(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withValues(alpha: 0.6),
-        border: Border(
-          bottom: BorderSide(
-            color: theme.colorScheme.primary.withValues(alpha: 0.2),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            onPressed: () {
-              AppServices.maybeOf(context)?.soundService.playTapSound();
-              _handleBack();
-            },
-            tooltip: 'Back',
+          Row(
+            children: [
+              _buildHeaderButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                tooltip: 'Back',
+                onPressed: () {
+                  AppServices.maybeOf(context)?.soundService.playTapSound();
+                  _handleBack();
+                },
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      AppTheme.cosmicPrimary,
+                      Color(0xFF8A3DEB),
+                      AppTheme.cosmicSecondary,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.cosmicPrimary.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cosmicCard,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const BrandedLogoWidget(size: 32),
+                ),
+              ),
+            ],
           ),
-
-          // Round Tracker Badge
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: theme.colorScheme.primary.withValues(alpha: 0.4),
+              gradient: const LinearGradient(
+                colors: [
+                  AppTheme.cosmicPrimary,
+                  Color(0xFF763CFA),
+                  AppTheme.cosmicSecondary,
+                ],
               ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.cosmicPrimary.withValues(alpha: 0.25),
+                  blurRadius: 14,
+                ),
+              ],
             ),
-            child: Text(
-              'Round $_currentRound · First to ${_config.matchLength.targetWins}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.cosmicCard,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Text(
+                'Round $_currentRound - First to ${_config.matchLength.targetWins}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
-
-          IconButton(
-            icon: const Icon(Icons.pause_circle_filled_rounded, size: 30),
-            color: theme.colorScheme.primary,
-            onPressed: _openPauseDialog,
+          _buildHeaderButton(
+            icon: Icons.pause_rounded,
             tooltip: 'Pause Game',
+            onPressed: _openPauseDialog,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      width: 52,
+      height: 52,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppTheme.cosmicPrimary, AppTheme.cosmicSecondary],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.cosmicPrimary.withValues(alpha: 0.3),
+            blurRadius: 14,
+          ),
+        ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppTheme.cosmicCard,
+        ),
+        child: IconButton(
+          icon: Icon(icon, color: Colors.white, size: 22),
+          onPressed: onPressed,
+          tooltip: tooltip,
+        ),
       ),
     );
   }
@@ -466,10 +552,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final theme = Theme.of(context);
     final String statusText;
     final Color bannerColor;
+    String? turnName;
+    String? turnSymbol;
 
     if (_isCpuThinking) {
       statusText = '🤖 ${_config.player2Name} is thinking...';
-      bannerColor = theme.colorScheme.tertiary;
+      bannerColor = AppTheme.cosmicPrimary;
     } else if (_boardState.isGameOver) {
       if (_boardState.winner == _config.player1Symbol) {
         statusText = '🎉 ${_config.player1Name} Wins!';
@@ -483,55 +571,120 @@ class _GameplayScreenState extends State<GameplayScreen> {
       }
     } else {
       final isP1Turn = _boardState.currentPlayer == _config.player1Symbol;
-      final turnName = isP1Turn ? _config.player1Name : _config.player2Name;
-      final symbolStr = _boardState.currentPlayer.displayString;
-      statusText = '⚡ $turnName\'s Turn ($symbolStr)';
+      turnName = isP1Turn ? _config.player1Name : _config.player2Name;
+      turnSymbol = _boardState.currentPlayer.displayString;
+      statusText = '';
       bannerColor = _boardState.currentPlayer.color;
     }
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      decoration: BoxDecoration(
-        color: bannerColor.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: bannerColor.withValues(alpha: 0.6), width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: bannerColor.withValues(alpha: 0.15),
-            blurRadius: 10,
-            spreadRadius: 1,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 370),
+        child: Container(
+          padding: const EdgeInsets.all(2.5),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                AppTheme.cosmicPrimary,
+                Color(0xFF763CFA),
+                AppTheme.cosmicSecondary,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.cosmicPrimary.withValues(alpha: 0.28),
+                blurRadius: 18,
+                offset: const Offset(-2, 4),
+              ),
+              BoxShadow(
+                color: AppTheme.cosmicSecondary.withValues(alpha: 0.2),
+                blurRadius: 18,
+                offset: const Offset(2, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (_isCpuThinking)
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(bannerColor),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.cosmicBoardSurface,
+              borderRadius: BorderRadius.circular(27),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_isCpuThinking)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        valueColor: AlwaysStoppedAnimation<Color>(bannerColor),
+                      ),
+                    ),
+                  )
+                else if (turnName != null)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 8),
+                    child: Icon(
+                      Icons.bolt_rounded,
+                      color: Color(0xFFFFC400),
+                      size: 28,
+                    ),
+                  ),
+                Flexible(
+                  child: turnName != null
+                      ? Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '$turnName’s Turn (',
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              TextSpan(
+                                text: turnSymbol,
+                                style: TextStyle(
+                                  color: bannerColor,
+                                  fontWeight: FontWeight.w900,
+                                  shadows: [
+                                    Shadow(
+                                      color: bannerColor.withValues(alpha: 0.8),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const TextSpan(
+                                text: ')',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : Text(
+                          statusText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
                 ),
-              ),
-            ),
-          Flexible(
-            child: Text(
-              statusText,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurface,
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -579,25 +732,28 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: isCurrentTurn
-            ? cardColor.withValues(alpha: 0.2)
-            : theme.colorScheme.surface.withValues(alpha: 0.7),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            cardColor.withValues(alpha: isCurrentTurn ? 0.32 : 0.2),
+            AppTheme.cosmicBoardSurface,
+          ],
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isCurrentTurn ? cardColor : cardColor.withValues(alpha: 0.3),
-          width: isCurrentTurn ? 2.5 : 1,
+          color: cardColor.withValues(alpha: isCurrentTurn ? 1 : 0.72),
+          width: isCurrentTurn ? 2.5 : 1.5,
         ),
-        boxShadow: isCurrentTurn
-            ? [
-                BoxShadow(
-                  color: cardColor.withValues(alpha: 0.3),
-                  blurRadius: 10,
-                  spreadRadius: 1,
-                ),
-              ]
-            : [],
+        boxShadow: [
+          BoxShadow(
+            color: cardColor.withValues(alpha: isCurrentTurn ? 0.38 : 0.16),
+            blurRadius: isCurrentTurn ? 16 : 10,
+            spreadRadius: isCurrentTurn ? 1 : 0,
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -605,8 +761,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: cardColor.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
@@ -615,7 +771,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                   child: Text(
                     symbol.displayString,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 20,
                       fontWeight: FontWeight.w900,
                       color: cardColor,
                     ),
@@ -640,7 +796,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
           Text(
             '$score',
             style: TextStyle(
-              fontSize: 26,
+              fontSize: 30,
               fontWeight: FontWeight.w900,
               color: cardColor,
             ),
@@ -659,7 +815,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
         _buildStatusBanner(context),
         const SizedBox(height: 16),
         Expanded(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: GameBoardWidget(

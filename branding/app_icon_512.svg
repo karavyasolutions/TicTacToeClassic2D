@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg_icon" cx="30%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#0066ff" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#0a0c16"/>
+      <stop offset="100%" stop-color="#ff0055" stop-opacity="0.3"/>
+    </radialGradient>
+    <filter id="glow_icon" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg_icon)"/>
+
+  <!-- Board -->
+  <rect x="64" y="64" width="384" height="384" rx="44" fill="#0f1423" stroke="#00dcff" stroke-width="8" filter="url(#glow_icon)"/>
+
+  <!-- Grid -->
+  <line x1="192" y1="84" x2="192" y2="428" stroke="#00dcff" stroke-width="6" stroke-linecap="round"/>
+  <line x1="320" y1="84" x2="320" y2="428" stroke="#00dcff" stroke-width="6" stroke-linecap="round"/>
+  <line x1="84" y1="192" x2="428" y2="192" stroke="#00dcff" stroke-width="6" stroke-linecap="round"/>
+  <line x1="84" y1="320" x2="428" y2="320" stroke="#00dcff" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Pieces -->
+  <!-- (0,0) X -->
+  <path d="M 100 108 L 156 164 M 156 108 L 100 164" stroke="#00dcff" stroke-width="15" stroke-linecap="round" filter="url(#glow_icon)"/>
+  <!-- (1,0) O -->
+  <circle cx="256" cy="136" r="35" fill="none" stroke="#ff325a" stroke-width="15" filter="url(#glow_icon)"/>
+  <!-- (2,0) X -->
+  <path d="M 356 108 L 412 164 M 412 108 L 356 164" stroke="#00dcff" stroke-width="15" stroke-linecap="round" filter="url(#glow_icon)"/>
+  <!-- (1,1) O -->
+  <circle cx="256" cy="256" r="35" fill="none" stroke="#ff325a" stroke-width="15" filter="url(#glow_icon)"/>
+  <!-- (2,2) X -->
+  <path d="M 356 356 L 412 412 M 412 356 L 356 412" stroke="#00dcff" stroke-width="15" stroke-linecap="round" filter="url(#glow_icon)"/>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+  <defs>
+    <radialGradient id="bg_banner" cx="30%" cy="40%" r="80%">
+      <stop offset="0%" stop-color="#0066ff" stop-opacity="0.4"/>
+      <stop offset="50%" stop-color="#0a0c16"/>
+      <stop offset="100%" stop-color="#ff0055" stop-opacity="0.4"/>
+    </radialGradient>
+    <filter id="glow_banner" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg_banner)"/>
+
+  <!-- Title Text -->
+  <text x="64" y="160" font-family="Arial, sans-serif" font-weight="900" font-size="64" fill="#ffffff">TIC TAC TOE</text>
+  <text x="64" y="235" font-family="Arial, sans-serif" font-weight="900" font-size="64" fill="#00dcff" filter="url(#glow_banner)">NEON BATTLE</text>
+  <text x="64" y="300" font-family="Arial, sans-serif" font-weight="700" font-size="28" fill="#c0d0ff">Ultimate Glow Edition • Multiplayer &amp; AI</text>
+
+  <!-- Feature Board on Right -->
+  <g transform="translate(520, 40)">
+    <rect width="440" height="420" rx="36" fill="#0f1423" stroke="#00dcff" stroke-width="6" filter="url(#glow_banner)"/>
+    <line x1="146" y1="40" x2="146" y2="380" stroke="#00dcff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="293" y1="40" x2="293" y2="380" stroke="#00dcff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="40" y1="140" x2="400" y2="140" stroke="#00dcff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="40" y1="280" x2="400" y2="280" stroke="#00dcff" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- O at (1,0) -->
+    <circle cx="220" cy="90" r="32" fill="none" stroke="#ff325a" stroke-width="14" filter="url(#glow_banner)"/>
+    <!-- X at (0,1) -->
+    <path d="M 68 178 L 118 228 M 118 178 L 68 228" stroke="#00dcff" stroke-width="14" stroke-linecap="round" filter="url(#glow_banner)"/>
+    <!-- O at (2,1) -->
+    <circle cx="346" cy="210" r="32" fill="none" stroke="#ff325a" stroke-width="14" filter="url(#glow_banner)"/>
+    <!-- X at (1,2) -->
+    <path d="M 195 308 L 245 358 M 245 308 L 195 358" stroke="#00dcff" stroke-width="14" stroke-linecap="round" filter="url(#glow_banner)"/>
+  </g>
+</svg>

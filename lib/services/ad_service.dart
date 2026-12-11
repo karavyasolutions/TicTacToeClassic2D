@@ -5,18 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// AdMob ad unit IDs.
-///
-/// These are Google's official TEST IDs: they always show "Test Ad" and are
-/// safe to click. Before publishing, replace them with the IDs from your own
-/// AdMob account (and the App ID in android/app/src/main/AndroidManifest.xml).
-/// Never click your own real ads: AdMob can suspend the account.
 class AdIds {
-  static const String banner = 'ca-app-pub-3940256099942544/6300978111';
-
-  /// Full-screen VIDEO interstitial (usually 15-30 s, skippable after ~5 s).
-  /// In your AdMob account create an "Interstitial" ad unit and allow only
-  /// "Video" ad types to get video-only ads.
-  static const String interstitial = 'ca-app-pub-3940256099942544/8691691433';
+  static const String banner = 'ca-app-pub-7687233197856980/6472235429';
+  static const String interstitial = 'ca-app-pub-7687233197856980/1307538652';
+  static const String rewarded = 'ca-app-pub-7687233197856980/5103313435';
 }
 
 /// Loads and shows ads. Does nothing until [init] is called, so widget tests
@@ -29,6 +21,9 @@ class AdService {
   final Completer<bool> _ready = Completer<bool>();
   InterstitialAd? _interstitial;
   bool _interstitialLoading = false;
+
+  RewardedAd? _rewardedAd;
+  bool _rewardedLoading = false;
 
   bool get isEnabled => _initialized;
 
@@ -53,6 +48,7 @@ class AdService {
       _initialized = true;
       _ready.complete(true);
       _loadInterstitial();
+      _loadRewardedAd();
     } catch (e) {
       debugPrint('Ads disabled: $e');
       if (!_ready.isCompleted) _ready.complete(false);
@@ -79,12 +75,31 @@ class AdService {
     );
   }
 
+  void _loadRewardedAd() {
+    if (!_initialized || _rewardedLoading || _rewardedAd != null) return;
+    _rewardedLoading = true;
+    RewardedAd.load(
+      adUnitId: AdIds.rewarded,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewardedLoading = false;
+          _rewardedAd = ad;
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('Rewarded ad failed to load: $error');
+          _rewardedLoading = false;
+          _rewardedAd = null;
+        },
+      ),
+    );
+  }
+
   /// Shows the full-screen video ad if one has finished loading.
   /// Completes when the ad is closed (or immediately if none is shown).
   Future<void> maybeShowInterstitial() {
     final ad = _interstitial;
     if (ad == null) {
-      // The last load failed (no fill / network): try again for next time.
       _loadInterstitial();
       return Future.value();
     }
@@ -105,6 +120,41 @@ class AdService {
     );
     ad.show();
     return done.future;
+  }
+
+  /// Shows the rewarded ad if loaded. Returns true if the user earned the reward.
+  Future<bool> maybeShowRewardedAd({required VoidCallback onRewarded}) async {
+    final ad = _rewardedAd;
+    if (ad == null) {
+      _loadRewardedAd();
+      return false;
+    }
+
+    final completer = Completer<bool>();
+    bool earnedReward = false;
+
+    _rewardedAd = null;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _loadRewardedAd();
+        if (!completer.isCompleted) completer.complete(earnedReward);
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _loadRewardedAd();
+        if (!completer.isCompleted) completer.complete(false);
+      },
+    );
+
+    ad.show(
+      onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+        earnedReward = true;
+        onRewarded();
+      },
+    );
+
+    return completer.future;
   }
 }
 

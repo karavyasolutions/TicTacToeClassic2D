@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "198675617376",
+    "project_id": "tictactoeclassic2d",
+    "storage_bucket": "tictactoeclassic2d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:198675617376:android:b7bd62c391538beeb41505",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.tictactoeclassic2d"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9-VzzLJy0vRsZQCCcebYIjV-GkL4jjdY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -51,3 +51,6 @@ app.*.map.json
 local.properties
 .externalNativeBuild/
 .cxx/
+# Built Android packages
+*.apk
+*.aab

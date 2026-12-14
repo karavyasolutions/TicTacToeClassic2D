@@ -100,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
                         width: 140,
                         height: 140,
                         fit: BoxFit.cover,
-                        semanticLabel: 'Tic Tac Toe 3D logo',
+                        semanticLabel: 'Tic Tac Toe Classic 2D logo',
                       ),
                     ),
                   ),

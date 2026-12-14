@@ -86,6 +86,33 @@ class _CellMarkWidgetState extends State<CellMarkWidget>
   }
 }
 
+/// A static (non-animated) 3D X or O piece, for score cards, the symbol
+/// picker, the turn banner and other places that show a player's symbol.
+class SymbolMark extends StatelessWidget {
+  final PlayerSymbol symbol;
+  final double size;
+
+  const SymbolMark({super.key, required this.symbol, this.size = 28});
+
+  @override
+  Widget build(BuildContext context) {
+    if (symbol == PlayerSymbol.none) return SizedBox.square(dimension: size);
+    return Semantics(
+      label: symbol.displayString,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _MarkPainter(
+            symbol: symbol,
+            progress: 1,
+            color: symbol.color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MarkPainter extends CustomPainter {
   final PlayerSymbol symbol;
   final double progress;
@@ -107,36 +134,54 @@ class _MarkPainter extends CustomPainter {
     if (minDimension <= 0) return;
 
     final padding = minDimension * 0.18;
-    final strokeWidth = customStrokeWidth ?? math.max(7.0, minDimension * 0.14);
+    // Chunky "3D plastic" piece: dark extrusion below, light-to-base face,
+    // a soft glow and a glossy highlight (matches the neon reference design).
+    final strokeWidth = customStrokeWidth ?? math.max(4.0, minDimension * 0.19);
+    final hsl = HSLColor.fromColor(color);
+    final darkShade = hsl
+        .withLightness((hsl.lightness * 0.5).clamp(0.0, 1.0))
+        .toColor();
+    final lightShade = hsl
+        .withLightness((hsl.lightness + 0.16).clamp(0.0, 1.0))
+        .toColor();
+    final depth = strokeWidth * 0.26;
+    final faceRect = Offset.zero & size;
 
-    final corePaint = Paint()
-      ..color = color
+    final glowPaint = Paint()
+      ..color = color.withValues(alpha: 0.55)
+      ..strokeWidth = strokeWidth + minDimension * 0.06
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke
+      ..maskFilter = MaskFilter.blur(
+        BlurStyle.normal,
+        math.max(2.0, minDimension * 0.07),
+      );
+    final depthPaint = Paint()
+      ..color = darkShade
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    final depthPaint = Paint()
-      ..color = const Color(0xFF00102E)
-      ..strokeWidth = strokeWidth + 3
+    final corePaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [lightShade, color],
+      ).createShader(faceRect)
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    final glowPaint = Paint()
-      ..color = color.withValues(alpha: 0.72)
-      ..strokeWidth = strokeWidth + 8
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
     final highlightPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.3)
-      ..strokeWidth = math.max(2.0, strokeWidth * 0.18)
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..strokeWidth = math.max(1.2, strokeWidth * 0.16)
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
     void drawMark(Path path) {
-      canvas.drawPath(path.shift(Offset(0, strokeWidth * 0.2)), depthPaint);
-      canvas.drawPath(path, glowPaint);
+      canvas.drawPath(path.shift(Offset(0, depth)), glowPaint);
+      canvas.drawPath(path.shift(Offset(0, depth)), depthPaint);
       canvas.drawPath(path, corePaint);
       canvas.drawPath(
-        path.shift(Offset(-strokeWidth * 0.12, -strokeWidth * 0.12)),
+        path.shift(Offset(-strokeWidth * 0.12, -strokeWidth * 0.2)),
         highlightPaint,
       );
     }

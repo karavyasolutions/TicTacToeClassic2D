@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'cell_mark_widget.dart';
+
 import '../domain/board_state.dart';
 import '../domain/game_mode.dart';
 import '../domain/match_config.dart';
@@ -326,14 +328,7 @@ class _ScoreTile extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              symbol.displayString,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: symbol.color,
-              ),
-            ),
+            SymbolMark(symbol: symbol, size: 18),
             const SizedBox(width: 4),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 80),

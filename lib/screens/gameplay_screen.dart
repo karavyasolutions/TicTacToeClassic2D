@@ -14,6 +14,7 @@ import '../services/ad_service.dart';
 import '../services/app_services.dart';
 import '../services/sound_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/cell_mark_widget.dart';
 import '../widgets/confetti_overlay.dart';
 import '../widgets/game_board_widget.dart';
 import '../widgets/neon_background.dart';
@@ -553,7 +554,6 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final String statusText;
     final Color bannerColor;
     String? turnName;
-    String? turnSymbol;
 
     if (_isCpuThinking) {
       statusText = '🤖 ${_config.player2Name} is thinking...';
@@ -572,7 +572,6 @@ class _GameplayScreenState extends State<GameplayScreen> {
     } else {
       final isP1Turn = _boardState.currentPlayer == _config.player1Symbol;
       turnName = isP1Turn ? _config.player1Name : _config.player2Name;
-      turnSymbol = _boardState.currentPlayer.displayString;
       statusText = '';
       bannerColor = _boardState.currentPlayer.color;
     }
@@ -646,17 +645,16 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                 text: '$turnName’s Turn (',
                                 style: const TextStyle(color: Colors.white),
                               ),
-                              TextSpan(
-                                text: turnSymbol,
-                                style: TextStyle(
-                                  color: bannerColor,
-                                  fontWeight: FontWeight.w900,
-                                  shadows: [
-                                    Shadow(
-                                      color: bannerColor.withValues(alpha: 0.8),
-                                      blurRadius: 10,
-                                    ),
-                                  ],
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: SymbolMark(
+                                    symbol: _boardState.currentPlayer,
+                                    size: 22,
+                                  ),
                                 ),
                               ),
                               const TextSpan(
@@ -760,24 +758,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: cardColor.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    symbol.displayString,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: cardColor,
-                    ),
-                  ),
-                ),
-              ),
+              SymbolMark(symbol: symbol, size: 34),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(

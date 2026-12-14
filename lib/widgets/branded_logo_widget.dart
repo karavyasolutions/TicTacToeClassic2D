@@ -57,7 +57,7 @@ class BrandedLogoWidget extends StatelessWidget {
         if (showLabel) ...[
           const SizedBox(width: 10),
           const Text(
-            'Tic Tac Toe 3D',
+            'Tic Tac Toe Classic 2D',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,

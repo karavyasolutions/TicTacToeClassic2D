@@ -8,6 +8,7 @@ import '../domain/match_length.dart';
 import '../domain/player_symbol.dart';
 import '../services/app_services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/cell_mark_widget.dart';
 import '../widgets/branded_logo_widget.dart';
 import '../widgets/neon_background.dart';
 
@@ -385,29 +386,32 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                       // CPU Difficulty Selection
                       _SectionCard(
                         title: '🤖 CPU Difficulty',
-                        child: SegmentedButton<GameDifficulty>(
-                          segments: const [
-                            ButtonSegment(
-                              value: GameDifficulty.easy,
-                              label: Text('Easy'),
-                              icon: Text('🌱'),
-                            ),
-                            ButtonSegment(
-                              value: GameDifficulty.medium,
-                              label: Text('Medium'),
-                              icon: Text('⚡'),
-                            ),
-                            ButtonSegment(
-                              value: GameDifficulty.hard,
-                              label: Text('Hard'),
-                              icon: Text('🔥'),
-                            ),
-                          ],
-                          selected: {_difficulty},
-                          onSelectionChanged: (set) {
-                            services?.soundService.playTapSound();
-                            setState(() => _difficulty = set.first);
-                          },
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<GameDifficulty>(
+                            segments: const [
+                              ButtonSegment(
+                                value: GameDifficulty.easy,
+                                label: Text('Easy'),
+                                icon: Text('🌱'),
+                              ),
+                              ButtonSegment(
+                                value: GameDifficulty.medium,
+                                label: Text('Medium'),
+                                icon: Text('⚡'),
+                              ),
+                              ButtonSegment(
+                                value: GameDifficulty.hard,
+                                label: Text('Hard'),
+                                icon: Text('🔥'),
+                              ),
+                            ],
+                            selected: {_difficulty},
+                            onSelectionChanged: (set) {
+                              services?.soundService.playTapSound();
+                              setState(() => _difficulty = set.first);
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -417,26 +421,29 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                     // Match Length Selection Card
                     _SectionCard(
                       title: '🏆 Match Length',
-                      child: SegmentedButton<MatchLength>(
-                        segments: const [
-                          ButtonSegment(
-                            value: MatchLength.bestOf1,
-                            label: Text('1 Game'),
-                          ),
-                          ButtonSegment(
-                            value: MatchLength.bestOf3,
-                            label: Text('Best of 3'),
-                          ),
-                          ButtonSegment(
-                            value: MatchLength.bestOf5,
-                            label: Text('Best of 5'),
-                          ),
-                        ],
-                        selected: {_matchLength},
-                        onSelectionChanged: (set) {
-                          services?.soundService.playTapSound();
-                          setState(() => _matchLength = set.first);
-                        },
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<MatchLength>(
+                          segments: const [
+                            ButtonSegment(
+                              value: MatchLength.bestOf1,
+                              label: Text('1 Game'),
+                            ),
+                            ButtonSegment(
+                              value: MatchLength.bestOf3,
+                              label: Text('Best of 3'),
+                            ),
+                            ButtonSegment(
+                              value: MatchLength.bestOf5,
+                              label: Text('Best of 5'),
+                            ),
+                          ],
+                          selected: {_matchLength},
+                          onSelectionChanged: (set) {
+                            services?.soundService.playTapSound();
+                            setState(() => _matchLength = set.first);
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -674,17 +681,7 @@ class _SymbolCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(
-              symbol.displayString,
-              style: TextStyle(
-                fontSize: 48,
-                fontWeight: FontWeight.w900,
-                color: color,
-                shadows: [
-                  Shadow(color: color.withValues(alpha: 0.8), blurRadius: 14),
-                ],
-              ),
-            ),
+            SymbolMark(symbol: symbol, size: 68),
             const SizedBox(height: 6),
             Text(
               isSelected ? 'Selected' : 'Select',

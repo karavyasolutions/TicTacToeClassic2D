@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/cell_mark_widget.dart';
+
 import '../domain/player_symbol.dart';
 import '../services/app_services.dart';
 import '../widgets/branded_logo_widget.dart';
@@ -239,13 +241,6 @@ class _MiniBoard extends StatelessWidget {
                 .withValues(alpha: 0.3);
           }
 
-          Color symbolColor = Colors.grey.shade700;
-          if (cellText == 'X') {
-            symbolColor = PlayerSymbol.X.color;
-          } else if (cellText == 'O') {
-            symbolColor = PlayerSymbol.O.color;
-          }
-
           return Container(
             decoration: BoxDecoration(
               color: cellColor,
@@ -260,13 +255,13 @@ class _MiniBoard extends StatelessWidget {
               ),
             ),
             child: Center(
-              child: Text(
-                cellText,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: symbolColor,
-                ),
+              child: SymbolMark(
+                symbol: cellText == 'X'
+                    ? PlayerSymbol.X
+                    : cellText == 'O'
+                    ? PlayerSymbol.O
+                    : PlayerSymbol.none,
+                size: 30,
               ),
             ),
           );

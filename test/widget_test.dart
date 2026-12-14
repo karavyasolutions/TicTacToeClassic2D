@@ -136,10 +136,10 @@ void main() {
       );
       expect(find.textContaining('1. User Responsibility'), findsOneWidget);
       expect(find.textContaining('2. Advertisements'), findsOneWidget);
-      expect(find.textContaining('3. In-App Purchases'), findsOneWidget);
-      expect(find.textContaining('4. Privacy'), findsOneWidget);
-      expect(find.textContaining('5. No Guarantee'), findsOneWidget);
-      expect(find.textContaining('6. Acceptance'), findsOneWidget);
+      expect(find.textContaining('In-App Purchases'), findsNothing);
+      expect(find.textContaining('3. Privacy'), findsOneWidget);
+      expect(find.textContaining('5. Acceptance'), findsOneWidget);
+      expect(find.textContaining('4. No Guarantee'), findsOneWidget);
     },
   );
 
